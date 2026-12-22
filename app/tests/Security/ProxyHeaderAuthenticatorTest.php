@@ -43,7 +43,7 @@ class ProxyHeaderAuthenticatorTest extends TestCase
         );
     }
 
-    private static function config(string $admins = '', string $allowedIps = ''): ProxyAuthConfig
+    private static function config(string $admins = '', string $allowedIps = '10.0.0.0/8'): ProxyAuthConfig
     {
         return new ProxyAuthConfig('X-Auth-Request-User', 'X-Auth-Request-Email', $admins, $allowedIps, '/oauth2/sign_out');
     }
@@ -87,6 +87,43 @@ class ProxyHeaderAuthenticatorTest extends TestCase
 
         self::assertTrue($authenticator->supports(self::request($headers, '10.1.2.3')));
         self::assertFalse($authenticator->supports(self::request($headers, '192.168.1.1')));
+    }
+
+    public function testRefusesEveryoneUntilTheAllowedAddressesAreSet(): void
+    {
+        $authenticator = $this->authenticator(self::config(allowedIps: ''));
+        $request       = self::request(['X-Auth-Request-User' => 'morten', 'X-Auth-Request-Email' => 'm@example.org']);
+        $this->userRepository->expects(self::never())->method('findByUsername');
+
+        self::assertTrue($authenticator->supports($request), 'refused visibly, not silently ignored');
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+        $this->expectExceptionMessage('GREYFACE_AUTH_PROXY_ALLOWED_IPS');
+        $authenticator->authenticate($request);
+    }
+
+    public function testRefusesAnAccountThatHasAPassword(): void
+    {
+        $local = self::createAdmin('morten', 'morten@example.org')->setPassword('$2y$hash');
+        $this->userRepository->method('findByUsername')->willReturn($local);
+        $this->userRepository->expects(self::never())->method('save');
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+        $this->resolveUser(
+            $this->authenticator(self::config()),
+            self::request(['X-Auth-Request-User' => 'morten', 'X-Auth-Request-Email' => 'morten@example.org'])
+        );
+    }
+
+    public function testRefusesAnAccountWhoseNameOnlyMatchesUnderTheCollation(): void
+    {
+        $this->userRepository->method('findByUsername')->willReturn(self::createUser('anna', 'anna@example.org'));
+        $this->userRepository->expects(self::never())->method('save');
+
+        $this->expectException(CustomUserMessageAuthenticationException::class);
+        $this->resolveUser(
+            $this->authenticator(self::config()),
+            self::request(['X-Auth-Request-User' => 'Änna', 'X-Auth-Request-Email' => 'attacker@example.org'])
+        );
     }
 
     public function testDoesNotFollowXForwardedForWhenCheckingThePeer(): void

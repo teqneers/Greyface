@@ -24,6 +24,14 @@ class ProxyAuthConfigTest extends TestCase
         self::assertFalse((new ProxyAuthConfig('X-User'))->isAdmin('', ''));
     }
 
+    public function testMatchesEntriesWithAnAtOnlyAgainstTheEmailAddress(): void
+    {
+        $config = new ProxyAuthConfig('X-User', '', 'admin@example.org, morten');
+
+        self::assertFalse($config->isAdmin('admin@example.org', 'someone@example.org'));
+        self::assertFalse($config->isAdmin('someone', 'morten'));
+    }
+
     public function testSplitsTheAllowedAddresses(): void
     {
         $config = new ProxyAuthConfig('X-User', '', '', '10.0.0.0/8, 192.168.1.5,');

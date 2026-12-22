@@ -75,8 +75,8 @@ There is a fuller example, with comments, at
 | `GREYFACE_RECIPIENT_DELIMITER` | no | Your MTA's `recipient_delimiter`, `+` by default. Set it empty to match recipients exactly |
 | `GREYFACE_AUTH_PROXY_USER_HEADER` | no | Sign users in from this header, set by an authenticating proxy. See [Signing in through a proxy](#signing-in-through-a-proxy) |
 | `GREYFACE_AUTH_PROXY_EMAIL_HEADER` | no | The proxy's e-mail header, `X-Auth-Request-Email` by default |
-| `GREYFACE_AUTH_PROXY_ADMINS` | no | Comma-separated usernames or e-mail addresses that get administrator rights |
-| `GREYFACE_AUTH_PROXY_ALLOWED_IPS` | no | Comma-separated addresses or ranges the header is accepted from |
+| `GREYFACE_AUTH_PROXY_ADMINS` | no | Comma-separated usernames or e-mail addresses that get administrator rights. Entries with an `@` match the e-mail header only |
+| `GREYFACE_AUTH_PROXY_ALLOWED_IPS` | with the proxy | Comma-separated addresses or ranges the header is accepted from. Proxy sign-in refuses everyone until it is set |
 | `GREYFACE_AUTH_PROXY_LOGOUT_URL` | no | Where "Sign out" goes for proxy users, `/oauth2/sign_out` by default |
 
 Keep `APP_SECRET` somewhere safe. Changing it signs everyone out. Losing it is not a disaster, but
@@ -111,7 +111,7 @@ authResponseHeaders:
 ```bash
 GREYFACE_AUTH_PROXY_USER_HEADER=X-Auth-Request-User
 GREYFACE_AUTH_PROXY_ADMINS=morten,anna@example.com
-GREYFACE_AUTH_PROXY_ALLOWED_IPS=10.0.0.0/8      # wherever your proxy connects from
+GREYFACE_AUTH_PROXY_ALLOWED_IPS=10.0.0.0/8      # required: wherever your proxy connects from
 ```
 
 What happens then:
@@ -121,7 +121,8 @@ What happens then:
   answers 403 and says why.
 - **`GREYFACE_AUTH_PROXY_ADMINS` decides the role on every request.** Listed users are
   administrators, everyone else is a plain user, and taking someone off the list takes effect on
-  their next click. A role set in the interface is overwritten by the list.
+  their next click. A role set in the interface is overwritten by the list. An entry with an `@` is
+  compared with the e-mail header only, one without with the username only.
 - **The proxy decides who gets in.** Remove a user from your identity provider, not from Greyface.
   Deleting them here only means they get a fresh, empty account on their next visit.
 - **Plain users see mail for their aliases**, as usual. Their account starts with none: assign
@@ -129,12 +130,23 @@ What happens then:
 - Accounts made this way have no password, so "Change password" disappears from their menu and
   "Sign out" goes to the proxy's sign-out URL. Requests without the header still get the login
   form, so an administrator account with a password keeps working as a way in.
+- **The proxy cannot sign into an account that has a password.** If your proxy's username matches
+  an existing login-form account, Greyface answers 403 rather than hand that account, its aliases
+  and its role to the proxy. Rename or delete one of the two. The same goes for names that differ
+  only in case or accents: `Anna` from the proxy is not the account `anna`.
 
 **Greyface believes the header, so nobody but the proxy may be able to send it.** If Greyface can
 be reached without passing the proxy — a published container port, a second ingress, another pod
 in the same network — anyone there can name themselves administrator. Keep it reachable through
 the proxy only, and set `GREYFACE_AUTH_PROXY_ALLOWED_IPS` to the proxy's address so the header is
-ignored from anywhere else. The check uses the connecting address, not `X-Forwarded-For`.
+ignored from anywhere else. The check uses the connecting address, not `X-Forwarded-For`. It is
+required: until it is set, proxy sign-in refuses everyone with a 403 saying so. If a NetworkPolicy
+or similar already guarantees that only the proxy reaches Greyface, `0.0.0.0/0,::/0` says so.
+
+Your proxy must also replace the header rather than pass on one the client sent, which oauth2-proxy
+and Traefik's `authResponseHeaders` both do. Headers spelled with underscores (`X-Auth-Request_User`)
+never reach Greyface: the container's web server drops them, as Apache and nginx do by default for
+the archive install. Keep it that way, or a client could smuggle in a second user header.
 
 There is no setting that turns authentication off. For a single-user setup, use the proxy with
 yourself in `GREYFACE_AUTH_PROXY_ADMINS`.
