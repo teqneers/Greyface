@@ -199,16 +199,15 @@ class ProxyHeaderAuthenticatorTest extends TestCase
         );
     }
 
-    public function testFallsBackToAUsernameThatIsAnEmailAddress(): void
+    public function testDoesNotTakeAnEmailShapedUsernameAsTheAddress(): void
     {
-        $this->userRepository->method('findByUsername')->willReturn(null);
+        // Otherwise the username alone would match an admin entry meant for an e-mail address.
+        $this->userRepository->expects(self::never())->method('findByUsername');
+        $this->expectException(CustomUserMessageAuthenticationException::class);
 
-        $user = $this->resolveUser(
-            $this->authenticator(self::config()),
-            self::request(['X-Auth-Request-User' => 'morten@example.org'])
+        $this->authenticator(self::config('boss@example.org'))->authenticate(
+            self::request(['X-Auth-Request-User' => 'boss@example.org'])
         );
-
-        self::assertSame('morten@example.org', $user->getEmail());
     }
 
     public function testRejectsAUserWithoutAnEmailAddress(): void
