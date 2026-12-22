@@ -3,9 +3,9 @@ version: 2
 # Tuned for low noise: every ecosystem runs monthly and collapses into one or
 # two pull requests. Minor and patch updates share one group per ecosystem and
 # auto-merge (see workflows/dependabot-automerge.yml); majors and the
-# build-tooling group wait for a human. Security updates would still open their
-# own pull requests — enable "Dependabot security updates" in the repository
-# settings for that; it is currently switched off.
+# build-tooling group wait for a human. Security updates ignore the monthly
+# schedule and open their own pull requests as soon as an alert appears
+# ("Dependabot security updates" is switched on in the repository settings).
 #
 # Dependabot puts each dependency in the FIRST group that matches it, so order
 # matters: build-tooling has to come before the catch-all minor/patch group, or
