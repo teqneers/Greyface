@@ -116,9 +116,8 @@ GREYFACE_AUTH_PROXY_ALLOWED_IPS=10.0.0.0/8      # required: wherever your proxy 
 
 What happens then:
 
-- **The first request creates the account**, from the username and the e-mail header. If the
-  username is itself an e-mail address, the e-mail header may be left out. Without either, Greyface
-  answers 403 and says why.
+- **The first request creates the account**, from the username and the e-mail header. Both are
+  required; without the e-mail header Greyface answers 403 and says why.
 - **`GREYFACE_AUTH_PROXY_ADMINS` decides the role on every request.** Listed users are
   administrators, everyone else is a plain user, and taking someone off the list takes effect on
   their next click. A role set in the interface is overwritten by the list. An entry with an `@` is

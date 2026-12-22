@@ -69,9 +69,8 @@ class ProxyHeaderAuthenticator extends AbstractAuthenticator
         if ($this->config->getEmailHeader() !== '') {
             $email = trim((string) $request->headers->get($this->config->getEmailHeader(), ''));
         }
-        if ($email === '' && filter_var($username, FILTER_VALIDATE_EMAIL)) {
-            $email = $username;
-        }
+        // No falling back to an e-mail-shaped username: admin entries with an
+        // @ are matched against this address, and it must be one the proxy vouched for.
         if ($email === '' || strlen($email) > 128 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new CustomUserMessageAuthenticationException(
                 'The proxy sent no usable e-mail address. Pass it in the configured e-mail header.'
