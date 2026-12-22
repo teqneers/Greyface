@@ -57,11 +57,19 @@ final class ProxyAuthConfig
 
     /**
      * The list may name a user by username or by e-mail address, in any case.
+     * An entry with an @ only ever matches the e-mail address, and one without
+     * only the username, so a username that happens to look like an admin's
+     * address does not make its owner an admin.
      */
     public function isAdmin(string $username, string $email): bool
     {
-        return in_array(strtolower($username), $this->admins, true)
-            || in_array(strtolower($email), $this->admins, true);
+        foreach ($this->admins as $entry) {
+            $candidate = str_contains($entry, '@') ? $email : $username;
+            if ($candidate !== '' && strtolower($candidate) === $entry) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @return list<string> */

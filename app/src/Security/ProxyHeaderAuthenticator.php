@@ -41,6 +41,8 @@ class ProxyHeaderAuthenticator extends AbstractAuthenticator
         }
         $allowedIps = $this->config->getAllowedIps();
         if ($allowedIps === []) {
+            // Not ignored: authenticate() refuses it, so a missing setting
+            // shows up as an error instead of a header believed from anyone.
             return true;
         }
         // The direct peer, deliberately not getClientIp(): that follows
@@ -51,6 +53,13 @@ class ProxyHeaderAuthenticator extends AbstractAuthenticator
 
     public function authenticate(Request $request): Passport
     {
+        if ($this->config->getAllowedIps() === []) {
+            throw new CustomUserMessageAuthenticationException(
+                'GREYFACE_AUTH_PROXY_ALLOWED_IPS is not set. Set it to the address of your proxy,'
+                . ' or to 0.0.0.0/0,::/0 if nothing but the proxy can reach Greyface.'
+            );
+        }
+
         $username = trim((string) $request->headers->get($this->config->getUserHeader(), ''));
         if ($username === '' || strlen($username) > self::MAX_USERNAME_LENGTH) {
             throw new CustomUserMessageAuthenticationException('The proxy sent an unusable username.');

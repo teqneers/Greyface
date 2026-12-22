@@ -56,6 +56,8 @@ services:
             # as oauth2-proxy, instead of the login form. Off while empty. The
             # header is believed as sent, so Greyface must be reachable through
             # the proxy only: see "Signing in through a proxy" in docs/operating.md.
+            # ALLOWED_IPS is required once the user header is set: the proxy's
+            # address, or 0.0.0.0/0,::/0 if nothing else can reach Greyface.
             GREYFACE_AUTH_PROXY_USER_HEADER: ${GREYFACE_AUTH_PROXY_USER_HEADER:-}
             GREYFACE_AUTH_PROXY_EMAIL_HEADER: ${GREYFACE_AUTH_PROXY_EMAIL_HEADER:-X-Auth-Request-Email}
             GREYFACE_AUTH_PROXY_ADMINS: ${GREYFACE_AUTH_PROXY_ADMINS:-}

@@ -19,6 +19,8 @@ class ProxyAuthenticationTest extends WebTestCase
     private const SETTINGS = [
         'GREYFACE_AUTH_PROXY_USER_HEADER' => 'X-Auth-Request-User',
         'GREYFACE_AUTH_PROXY_ADMINS'      => 'proxyadmin',
+        // The test client connects from here.
+        'GREYFACE_AUTH_PROXY_ALLOWED_IPS' => '127.0.0.1',
     ];
 
     private const HEADERS = [
@@ -81,6 +83,20 @@ class ProxyAuthenticationTest extends WebTestCase
         $client->request('GET', '/api/users', server: self::HEADERS);
 
         self::assertResponseIsSuccessful();
+    }
+
+    public function testWillNotTakeOverAnAccountWithAPassword(): void
+    {
+        self::enable();
+        $client = self::createClient();
+        $local  = self::createUser('proxyadmin', 'local@greyface.test')->setPassword('$2y$13$notarealhash');
+        self::initializeDatabaseWithEntities($local);
+
+        $client->request('GET', '/app', server: self::HEADERS);
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('local@greyface.test', self::getContainer()->get(UserRepository::class)
+            ->findByUsername('proxyadmin')->getEmail());
     }
 
     public function testKeepsTheLoginFormForEveryoneElse(): void
