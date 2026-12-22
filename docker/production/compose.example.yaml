@@ -52,6 +52,15 @@ services:
             # a literal mailbox name and need not be anna's.
             GREYFACE_RECIPIENT_DELIMITER: ${GREYFACE_RECIPIENT_DELIMITER:-+}
 
+            # Sign users in from a header set by an authenticating proxy such
+            # as oauth2-proxy, instead of the login form. Off while empty. The
+            # header is believed as sent, so Greyface must be reachable through
+            # the proxy only: see "Signing in through a proxy" in docs/operating.md.
+            GREYFACE_AUTH_PROXY_USER_HEADER: ${GREYFACE_AUTH_PROXY_USER_HEADER:-}
+            GREYFACE_AUTH_PROXY_EMAIL_HEADER: ${GREYFACE_AUTH_PROXY_EMAIL_HEADER:-X-Auth-Request-Email}
+            GREYFACE_AUTH_PROXY_ADMINS: ${GREYFACE_AUTH_PROXY_ADMINS:-}
+            GREYFACE_AUTH_PROXY_ALLOWED_IPS: ${GREYFACE_AUTH_PROXY_ALLOWED_IPS:-}
+
         ports:
             - '${HTTP_PORT:-8080}:80'
             # - '443:443'   # only when SERVER_NAME is set

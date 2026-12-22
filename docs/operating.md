@@ -73,6 +73,11 @@ There is a fuller example, with comments, at
 | `SERVER_NAME` | no | Leave unset for plain HTTP on port 80. Set a hostname for automatic HTTPS |
 | `TRUSTED_PROXIES` | no | Set when behind a reverse proxy, or Greyface will not know the request was HTTPS |
 | `GREYFACE_RECIPIENT_DELIMITER` | no | Your MTA's `recipient_delimiter`, `+` by default. Set it empty to match recipients exactly |
+| `GREYFACE_AUTH_PROXY_USER_HEADER` | no | Sign users in from this header, set by an authenticating proxy. See [Signing in through a proxy](#signing-in-through-a-proxy) |
+| `GREYFACE_AUTH_PROXY_EMAIL_HEADER` | no | The proxy's e-mail header, `X-Auth-Request-Email` by default |
+| `GREYFACE_AUTH_PROXY_ADMINS` | no | Comma-separated usernames or e-mail addresses that get administrator rights |
+| `GREYFACE_AUTH_PROXY_ALLOWED_IPS` | no | Comma-separated addresses or ranges the header is accepted from |
+| `GREYFACE_AUTH_PROXY_LOGOUT_URL` | no | Where "Sign out" goes for proxy users, `/oauth2/sign_out` by default |
 
 Keep `APP_SECRET` somewhere safe. Changing it signs everyone out. Losing it is not a disaster, but
 you will want the same value across restarts, and the same value on every replica if you run more
@@ -89,6 +94,50 @@ address, or Greyface will believe the connection is insecure and the session coo
 Set `SERVER_NAME` to a public hostname and Greyface obtains a certificate itself. That needs ports
 80 and 443 published, outbound network access, and a volume mounted on `/data` so the certificate
 survives a restart.
+
+### Signing in through a proxy
+
+If an authenticating proxy such as [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/)
+already sits in front of Greyface, Greyface can take the signed-in user from a header instead of
+asking for a password. With oauth2-proxy behind Traefik's `forwardAuth`, for example:
+
+```yaml
+# Traefik middleware
+authResponseHeaders:
+  - X-Auth-Request-User
+  - X-Auth-Request-Email
+```
+
+```bash
+GREYFACE_AUTH_PROXY_USER_HEADER=X-Auth-Request-User
+GREYFACE_AUTH_PROXY_ADMINS=morten,anna@example.com
+GREYFACE_AUTH_PROXY_ALLOWED_IPS=10.0.0.0/8      # wherever your proxy connects from
+```
+
+What happens then:
+
+- **The first request creates the account**, from the username and the e-mail header. If the
+  username is itself an e-mail address, the e-mail header may be left out. Without either, Greyface
+  answers 403 and says why.
+- **`GREYFACE_AUTH_PROXY_ADMINS` decides the role on every request.** Listed users are
+  administrators, everyone else is a plain user, and taking someone off the list takes effect on
+  their next click. A role set in the interface is overwritten by the list.
+- **The proxy decides who gets in.** Remove a user from your identity provider, not from Greyface.
+  Deleting them here only means they get a fresh, empty account on their next visit.
+- **Plain users see mail for their aliases**, as usual. Their account starts with none: assign
+  their addresses under Aliases, or in bulk (see [Assigning addresses in bulk](#assigning-addresses-in-bulk)).
+- Accounts made this way have no password, so "Change password" disappears from their menu and
+  "Sign out" goes to the proxy's sign-out URL. Requests without the header still get the login
+  form, so an administrator account with a password keeps working as a way in.
+
+**Greyface believes the header, so nobody but the proxy may be able to send it.** If Greyface can
+be reached without passing the proxy — a published container port, a second ingress, another pod
+in the same network — anyone there can name themselves administrator. Keep it reachable through
+the proxy only, and set `GREYFACE_AUTH_PROXY_ALLOWED_IPS` to the proxy's address so the header is
+ignored from anywhere else. The check uses the connecting address, not `X-Forwarded-For`.
+
+There is no setting that turns authentication off. For a single-user setup, use the proxy with
+yourself in `GREYFACE_AUTH_PROXY_ADMINS`.
 
 ## Installing from the archive
 

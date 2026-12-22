@@ -28,13 +28,21 @@ class UserRepository extends ServiceEntityRepository
         return null;
     }
 
+    /**
+     * A deleted account keeps its username, so the same name can belong to one
+     * live row and any number of deleted ones. The live row wins: findOneBy()
+     * used to pick whichever came first and then report a live user as missing.
+     */
     public function findByUsername(string $username, bool $allowDeleted = false): ?User
     {
-        $user = $this->findOneBy(['username' => $username]);
-        if ($user && ($allowDeleted || !$user->isDeleted())) {
-            return $user;
-        }
-        return null;
+        return $this->createDefaultQueryBuilder($allowDeleted)
+            ->andWhere('u.username = :username')
+            ->setParameter('username', $username)
+            // NULL sorts first in MariaDB, so a live account precedes deleted ones.
+            ->orderBy('u.deletedAt', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
 

@@ -23,6 +23,8 @@ security:
             switch_user: false
             entry_point: App\Security\LocalLoginAuthenticator
             custom_authenticators:
+                # Does nothing unless GREYFACE_AUTH_PROXY_USER_HEADER is set.
+                - App\Security\ProxyHeaderAuthenticator
                 - App\Security\LocalLoginAuthenticator
             logout:
                 path: logout
@@ -59,6 +61,10 @@ services:
         autoconfigure: true
 
     App\Security\LocalLoginAuthenticator:
+
+    App\Security\ProxyHeaderAuthenticator:
+
+    App\Security\ProxyUserProvisioner:
 
     App\Security\UserProvider:
 

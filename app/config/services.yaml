@@ -18,8 +18,23 @@ parameters:
     # With it set, mail to anna+newsletter@example.com belongs to whoever owns
     # anna@example.com. Set it empty to match recipients exactly instead.
     env(GREYFACE_RECIPIENT_DELIMITER): '+'
+    # Signing in through an authenticating reverse proxy such as oauth2-proxy.
+    # Off while the user header is empty. See docs/operating.md.
+    env(GREYFACE_AUTH_PROXY_USER_HEADER): ''
+    env(GREYFACE_AUTH_PROXY_EMAIL_HEADER): 'X-Auth-Request-Email'
+    env(GREYFACE_AUTH_PROXY_ADMINS): ''
+    env(GREYFACE_AUTH_PROXY_ALLOWED_IPS): ''
+    env(GREYFACE_AUTH_PROXY_LOGOUT_URL): '/oauth2/sign_out'
 
 services:
+    App\Security\ProxyAuthConfig:
+        arguments:
+            $userHeader: '%env(GREYFACE_AUTH_PROXY_USER_HEADER)%'
+            $emailHeader: '%env(GREYFACE_AUTH_PROXY_EMAIL_HEADER)%'
+            $admins: '%env(GREYFACE_AUTH_PROXY_ADMINS)%'
+            $allowedIps: '%env(GREYFACE_AUTH_PROXY_ALLOWED_IPS)%'
+            $logoutUrl: '%env(GREYFACE_AUTH_PROXY_LOGOUT_URL)%'
+
     App\Domain\Connect\RecipientDelimiter:
         arguments:
             $delimiter: '%env(GREYFACE_RECIPIENT_DELIMITER)%'
