@@ -83,6 +83,17 @@ class UserRepositoryTest extends KernelTestCase
         self::assertNotNull($this->repository()->findByUsername('goneagain', true));
     }
 
+    public function testFindsTheLiveUserWhenADeletedOneSharesItsUsername(): void
+    {
+        $deleted = self::createUser('reused', 'reused-old@greyface.test')->delete();
+        $live = self::createUser('reused', 'reused@greyface.test');
+        self::initializeDatabaseWithEntities($deleted, $live);
+        self::clearEntityManager();
+
+        self::assertSame($live->getId(), $this->repository()->findByUsername('reused')->getId());
+        self::assertSame($live->getId(), $this->repository()->findByUsername('reused', true)->getId());
+    }
+
     public function testReturnsNullForAnUnknownUsername(): void
     {
         self::assertNull($this->repository()->findByUsername('nobody-at-all'));

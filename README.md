@@ -48,6 +48,7 @@ someone is standing over their inbox waiting for, and that is the moment Greyfac
 - Accounts, and which mail addresses belong to whom, importable in bulk rather than one at a time
 - One click from a held message to the whitelist or blacklist, for the sender or the whole domain
 - A dashboard showing what is waiting and what has been happening
+- Its own accounts, or the users an authenticating proxy such as oauth2-proxy already signs in
 
 **If you just receive mail**
 
